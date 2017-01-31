@@ -1,0 +1,84 @@
+#ifndef GETANDDOSTUFFIMGUR_H
+#define GETANDDOSTUFFIMGUR_H
+
+#include <QObject>
+#include <QFileInfo>
+#include <QDir>
+#include <sstream>
+#include <QNetworkReply>
+#include <iostream>
+#include <thread>
+#include <QEventLoop>
+#include <QTimer>
+#include "simplecrypt.h"
+
+namespace ShareOnline {
+
+class Imgur : public QObject {
+
+	Q_OBJECT
+
+public:
+	explicit Imgur(QString localConfigFile, QObject *parent = 0);
+
+	// two public upload function
+	void upload(QString filename);
+	void anonymousUpload(QString filename);
+
+	// Connect to an account (true and connect if saved credentials available, false and nothing happened when none saved)
+	bool connectAccount();
+	bool forgetAccount();
+
+	// The following function return the URL for obtaining a pin code
+	QString authorizeUrlForPin();
+
+	// The following function takes a pin and exchanges it for an access_token and refresh_token
+	bool authorizeHandlePin(QByteArray pin = "");
+
+	// Abort all network operations
+	void abort();
+
+private:
+	// NetworkManager handling requests
+	QNetworkAccessManager *networkManager;
+
+	// Store the access stuff
+	QString access_token;
+	QString refresh_token;
+
+	// This data is read in from the server, not stored locally!
+	QString imgurClientID;
+	QString imgurClientSecret;
+
+	// Request the client id/secret from user
+	bool requestClientIdSecretFromServer();
+
+	// Location where to store local file containing access_/refresh_token
+	QString imgurLocalConfigFilename;
+
+	// An encryption handler
+	SimpleCrypt crypt;
+
+private slots:
+	// functions to connect to an account. the *_request function sets the whole thing in motion
+	bool saveAccessRefreshToken(QString filename = "");
+
+	// receive feedback from the upload/connecting handler
+	void uploadProgress(qint64 bytesSent, qint64 bytesTotal);
+	void uploadError(QNetworkReply::NetworkError err);
+	void uploadFinished();
+
+signals:
+	// signal percentage of upload completed
+	void imgurUploadProgress(double perc);
+	void imgurImageUrl(QString url);
+	void imgurDeleteHash(QString url);
+	void errorOccured(QString err);
+	void abortAllRequests();
+	void finished();
+
+};
+
+}
+
+#endif // GETANDDOSTUFFIMGUR_H
