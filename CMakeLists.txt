@@ -9,8 +9,8 @@ PROJECT(imgurqt)
 ####  GET list of files  ####
 #############################
 
-SET(imgurqt_SOURCES imgur.cpp main.cpp simplecrypt.cpp config.h)
-SET(imgurqt_HEADERS imgur.h simplecrypt.h config.h)
+SET(imgurqt_SOURCES src/imgur.cpp src/simplecrypt.cpp src/config.h main.cpp)
+SET(imgurqt_HEADERS src/imgur.h src/simplecrypt.h src/config.h)
 
 
 ################################################
