@@ -1,3 +1,62 @@
-ImgurQt is a Qt-based console application (without GUI) that allows the user to upload images to imgur.com, either anonymously or after authenticating with the user's account.
+ ImgurQt v1.0 - Copyright (C) 2017, Lukas Spies (Lukas@photoqt.org),
+ License: GPLv2 (or later) -- Website: http://photoqt.org/imgurqt
+--------------------------------------------------------------------
 
-More information coming soon...
+ ImgurQt implements imgur.com's APIv3 for uploading and deleting
+ images to and from imgur.com.
+
+
+ STANDALONE APPLICATION
+------------------------
+ ImgurQt works as a stand-alone application. After compiling, you can
+ call it with various command-line flags. Simply run it without any
+ flags or pass -h/--help to see all the available options. You can
+ authenticate with user accounts on imgur.com, and upload images either
+ to an account or anonymously. After successful completion of an upload,
+ ImgurQt will return the image URL and a hash that allows direct deletion
+ of an image. Simply open the provided URL or pass the hash to ImgurQt
+ using the --delete flag to delete an image.
+
+
+ IN YOUR OWN APPLICATION
+-------------------------
+ All the functionality of authenticating/uploading/deleting images from
+ imgur.com is contained in the two files imgur.h and imgur.cpp. You also
+ need the two files simplecrypt.h and simplecrypt.cpp, as ImgurQt stores
+ the authentication data encrypted on the device. Simply grab these four
+ files, include the header imgur.h in your application, make sure to add
+ imgur.cpp and simplecrypt.cpp to the list of files for compilation, and
+ you should be good to go. To see a pratical example of how to use ImgurQt,
+ check out the file main.cpp. It demonstrates with plenty of source code
+ comments how to implement this functionality.
+
+ NOTE:
+ For the encryption, there needs to be an integer (the encryption key)
+ created. ImgurQt does this by creating a random integer when running
+ cmake the very first time (stored in the cmake cache for subsequent calls)
+ which gets passed on as value of the macro SIMPLECRYPTKEY. If this macro
+ is not provided (i.e., it will result in the integer value 0 for the key),
+ there is a random pre-defined integer near the top of imgur.cpp that is
+ being used. Feel free to adjust this to your liking.
+
+
+ BUILD
+-------
+ ImgurQt is built by simply running:
+
+ 1) cd build
+ 2) cmake ..
+ 3) make
+
+ This will create an executable in the build dirctory called 'imgurqt'.
+ ImgurQt does currently not provide a way to install it to system directories.
+
+
+ FINAL REMARKS
+---------------
+ ImgurQt was born out of the desire to implement this functionality in PhotoQt
+ (http://photoqt.org). During development, it seemed like a logical step to
+ publish them as a separate small project. BUGS can be reported as issues
+ on its GitLab page - https://gitlab.com/luspi/imgurqt - or by sending an
+ email to Lukas@photoqt.org.
+
