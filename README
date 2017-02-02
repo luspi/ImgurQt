@@ -21,14 +21,21 @@
  IN YOUR OWN APPLICATION
 -------------------------
  All the functionality of authenticating/uploading/deleting images from
- imgur.com is contained in the two files imgur.h and imgur.cpp. You also
- need the two files simplecrypt.h and simplecrypt.cpp, as ImgurQt stores
- the authentication data encrypted on the device. Simply grab these four
- files, include the header imgur.h in your application, make sure to add
- imgur.cpp and simplecrypt.cpp to the list of files for compilation, and
- you should be good to go. To see a pratical example of how to use ImgurQt,
- check out the file main.cpp. It demonstrates with plenty of source code
- comments how to implement this functionality.
+ imgur.com is contained in the files located in the subdirectory src/.
+ You only need to do the following steps:
+
+ 1) Include imgur.h in your own project
+
+ 2) Adjust the client_id and client_secret in config.h to the ones you
+    obtain yourself (please be fair, get your own for your own project)
+
+ 3) Add imgur.cpp and simplecrypt.cpp to the list of files to be compiled
+
+ 4) Start using it
+
+ To see a pratical example of how to use ImgurQt, check out the file
+ main.cpp. It demonstrates with plenty of source code comments how to
+ implement this functionality.
 
  NOTE:
  For the encryption, there needs to be an integer (the encryption key)
@@ -37,7 +44,7 @@
  which gets passed on as value of the macro SIMPLECRYPTKEY. If this macro
  is not provided (i.e., it will result in the integer value 0 for the key),
  there is a random pre-defined integer near the top of imgur.cpp that is
- being used. Feel free to adjust this to your liking.
+ being used. Feel free to adapt this behaviour or adjust t to your liking.
 
 
  BUILD
