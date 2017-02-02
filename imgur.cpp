@@ -24,8 +24,10 @@ ShareOnline::Imgur::Imgur(QString localConfigFile, bool debug, QObject *parent) 
 	QDir dir;
 	dir.mkpath(info.absolutePath());
 
-	// An encryption handler to encrypt sensitive user data
-	crypt = SimpleCrypt(QString(SIMPLECRYPTKEY).toInt());
+	// An encryption handler to encrypt sensitive user data. If the macro SIMPLECRYPTKEY doesn't exist, we use simply use a random pre-defined number
+	int key = QString(SIMPLECRYPTKEY).toInt();
+	if(key == 0) key = 63871234;
+	crypt = SimpleCrypt(key);
 
 	// Read client_id/_secret either from config or load from url
 	obtainClientIdSecret();
