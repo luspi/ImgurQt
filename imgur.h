@@ -24,33 +24,46 @@
 #include <thread>
 #include <QEventLoop>
 #include <QTimer>
+#include <iostream>
 
 #include "config.h"
 #include "simplecrypt.h"
 
 namespace ShareOnline {
 
+enum { NOERROR = 0,
+	   FILENAME_ERROR = 1,
+	   FILE_OPEN_ERROR = 2,
+	   FILE_REMOVE_ERROR = 3,
+	   DECRYPTION_ERROR = 4,
+	   NETWORK_TIMEOUT = 5,
+	   NETWORK_REPLY_ERROR = 6,
+	   ACCESS_TOKEN_ERROR = 7,
+	   CLIENT_ID_SECRET_ERROR = 8,
+	   DELETION_ERROR = 9,
+	   OTHER_ERROR = 10};
+
 class Imgur : public QObject {
 
 	Q_OBJECT
 
 public:
-	explicit Imgur(QString localConfigFile, QObject *parent = 0);
+	explicit Imgur(QString localConfigFile, bool debug = false, QObject *parent = 0);
 
 	// three public upload function
-	void upload(QString filename);
-	void anonymousUpload(QString filename);
-	void deleteImage(QString hash);
+	int upload(QString filename);
+	int anonymousUpload(QString filename);
+	int deleteImage(QString hash);
 
-	// Connect to an account (true and connect if saved credentials available, false and nothing happened when none saved)
-	bool connectAccount();
-	bool forgetAccount();
+	// Authenticate with an account or forget existing authentication
+	int authAccount();
+	int forgetAccount();
 
 	// The following function return the URL for obtaining a pin code
 	QString authorizeUrlForPin();
 
 	// The following function takes a pin and exchanges it for an access_token and refresh_token
-	bool authorizeHandlePin(QByteArray pin);
+	int authorizeHandlePin(QByteArray pin);
 
 	// Abort all network operations
 	void abort();
@@ -68,7 +81,7 @@ private:
 	QString imgurClientSecret;
 
 	// Request the client id/secret from user
-	void obtainClientIdSecret();
+	int obtainClientIdSecret();
 
 	// Location where to store local file containing access_/refresh_token
 	QString imgurLocalConfigFilename;
@@ -76,9 +89,11 @@ private:
 	// An encryption handler
 	SimpleCrypt crypt;
 
+	bool debug;
+
 private slots:
 	// functions to connect to an account. the *_request function sets the whole thing in motion
-	bool saveAccessRefreshToken(QString filename);
+	int saveAccessRefreshToken(QString filename);
 
 	// receive feedback from the upload/connecting handler
 	void uploadProgress(qint64 bytesSent, qint64 bytesTotal);
@@ -90,7 +105,7 @@ signals:
 	void imgurUploadProgress(double perc);
 	void imgurImageUrl(QString url);
 	void imgurDeleteHash(QString url);
-	void errorOccured(QString err);
+	void imgurUploadError(QNetworkReply::NetworkError err);
 	void abortAllRequests();
 	void finished();
 

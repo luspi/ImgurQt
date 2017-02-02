@@ -1,9 +1,12 @@
 #include "imgur.h"
 
-ShareOnline::Imgur::Imgur(QString localConfigFile, QObject *parent) : QObject(parent) {
+ShareOnline::Imgur::Imgur(QString localConfigFile, bool debug, QObject *parent) : QObject(parent) {
 
 	// set up network access manager, used in various locations below
 	networkManager = new QNetworkAccessManager;
+
+	// Store debug value
+	this->debug = debug;
 
 	// Initialise client config to empty strings
 	imgurClientID = "";
@@ -24,9 +27,6 @@ ShareOnline::Imgur::Imgur(QString localConfigFile, QObject *parent) : QObject(pa
 	// An encryption handler to encrypt sensitive user data
 	crypt = SimpleCrypt(QString(SIMPLECRYPTKEY).toInt());
 
-	// An error will lead to an abort
-	connect(this, &ShareOnline::Imgur::errorOccured, this, &ShareOnline::Imgur::abort);
-
 	// Read client_id/_secret either from config or load from url
 	obtainClientIdSecret();
 
@@ -41,7 +41,7 @@ QString ShareOnline::Imgur::authorizeUrlForPin() {
 }
 
 // Handle a new PIN passed on by the user
-bool ShareOnline::Imgur::authorizeHandlePin(QByteArray pin) {
+int ShareOnline::Imgur::authorizeHandlePin(QByteArray pin) {
 
 	// Compose data to send as post message
 	QByteArray postData;
@@ -70,21 +70,22 @@ bool ShareOnline::Imgur::authorizeHandlePin(QByteArray pin) {
 	refresh_token = "";
 
 	// If not successful
-	if(resp.contains("success=\\\"0\\\"")) {
-		QString status = resp.split("status=\\\"").at(1).split("\\\"").at(0);
-		QString errorMsg = resp.split("<error>").at(1).split("</error>").at(0);
-		QString ret = QString("ERROR: Status: %1 - Error message %2").arg(status.toInt()).arg(errorMsg);
-		emit errorOccured(ret);
-		return false;
+	if(resp.contains("success=\"0\"")) {
+		if(debug) {
+			QString status = resp.split("status=\"").at(1).split("\"").at(0);
+			QString errorMsg = resp.split("<error>").at(1).split("</error>").at(0);
+			std::cout << "Status: " << status.toStdString() << " -  Error: " << errorMsg.toStdString() << std::endl;
+		}
+		return NETWORK_REPLY_ERROR;
 	}
 
 	// Read access_token
 	if(resp.contains("<access_token>"))
 		access_token = resp.split("<access_token>").at(1).split("</access_token>").at(0);
 	else {
-		QString ret = "ERROR! No access_token as part of response... Unable to proceed!";
-		emit errorOccured(ret);
-		return false;
+		if(debug)
+			std::cout << "ERROR! No access_token as part of response... Unable to proceed!" << std::endl;
+		return NETWORK_REPLY_ERROR;
 	}
 	// Read refresh_token
 	if(resp.contains("<refresh_token>"))
@@ -96,7 +97,7 @@ bool ShareOnline::Imgur::authorizeHandlePin(QByteArray pin) {
 }
 
 // Save access stuff to file
-bool ShareOnline::Imgur::saveAccessRefreshToken(QString filename) {
+int ShareOnline::Imgur::saveAccessRefreshToken(QString filename) {
 
 	// Compose text file content
 	QString txt = QString("%1\n%2\n").arg(access_token).arg(refresh_token);
@@ -104,9 +105,9 @@ bool ShareOnline::Imgur::saveAccessRefreshToken(QString filename) {
 	// Initiate and open file
 	QFile file(filename);
 	if(!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-		QString ret = "ERROR: Unable to write access_token and refresh_token to file...";
-		emit errorOccured(ret);
-		return false;
+		if(debug)
+			std::cout << "ERROR: Unable to write access_token and refresh_token to file..." << std::endl;
+		return FILE_OPEN_ERROR;
 	}
 
 
@@ -118,24 +119,24 @@ bool ShareOnline::Imgur::saveAccessRefreshToken(QString filename) {
 	file.close();
 
 	// And successfully finished
-	return true;
+	return NOERROR;
 
 }
 
 // Read client id and secret from server
-void ShareOnline::Imgur::obtainClientIdSecret() {
+int ShareOnline::Imgur::obtainClientIdSecret() {
 
 	// If we have done it already, no need to do it again
 	if(imgurClientID != "" && imgurClientSecret != "")
-		return;
+		return NOERROR;
 
 	// If client_id and client_secret were set to something specific
-	if(CLIENT_ID_SECRET_URL == "" && CLIENT_ID != "" && CLIENT_SECRET != "") {
+	if(CLIENT_ID != "" && CLIENT_SECRET != "") {
 
 		imgurClientID = CLIENT_ID;
 		imgurClientSecret = CLIENT_SECRET;
 
-		return;
+		return NOERROR;
 
 	} else if(CLIENT_ID_SECRET_URL != "") {
 
@@ -152,9 +153,9 @@ void ShareOnline::Imgur::obtainClientIdSecret() {
 		QNetworkReply *reply =  networkManager->get(req);
 
 		// Synchronous connect
-		QEventLoop loop2;
-		QObject::connect(reply, &QNetworkReply::finished, &loop2, &QEventLoop::quit);
-		loop2.exec();
+		QEventLoop loop;
+		QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+		loop.exec();
 
 		// Read reply data
 		QString dat = reply->readAll();
@@ -162,10 +163,9 @@ void ShareOnline::Imgur::obtainClientIdSecret() {
 
 		// If response invalid
 		if(!dat.contains("client_id=") || !dat.contains("client_secret=")) {
-			QString ret = QString("ERROR: Unable to obtain client_id/client_secret from server! Reply data invalid: %1").arg(dat);
-			emit errorOccured(ret);
-			emit finished();
-			return;
+			if(debug)
+				std::cout << "Network reply data: " << dat.toStdString() << std::endl;
+			return NETWORK_REPLY_ERROR;
 		}
 
 		// Split client id and secret out of reply data
@@ -173,26 +173,29 @@ void ShareOnline::Imgur::obtainClientIdSecret() {
 		imgurClientSecret = dat.split("client_secret=").at(1).split("\n").at(0).trimmed();
 
 		// success
-		return;
+		return NOERROR;
 
 	}
 
 	// Else probably not all the information was specified
-	QString ret = "ERROR! Did you forget to specify the client_id/cient_secret or a web URL to find this info?";
-	emit errorOccured(ret);
+	if(debug)
+		std::cout << "ERROR! Did you forget to specify the client_id/cient_secret or a web URL to find this info?" << std::endl;
+
 	emit abortAllRequests();
+
+	return CLIENT_ID_SECRET_ERROR;
 
 }
 
 // Forget the currently connected account
-bool ShareOnline::Imgur::forgetAccount() {
+int ShareOnline::Imgur::forgetAccount() {
 
 	// Delete file
 	QFile file(imgurLocalConfigFilename);
 	if(file.exists() && !file.remove()) {
-		QString ret= QString("ERROR: Can't forget previous account. File deletion failed with error message: %1").arg(file.errorString().trimmed());
-		emit errorOccured(ret);
-		return false;
+		if(debug)
+			std::cout << "file.remove() error: " << file.errorString().trimmed().toStdString() << std::endl;
+		return FILE_REMOVE_ERROR;
 	}
 
 	// Make sure the file is gone
@@ -203,12 +206,12 @@ bool ShareOnline::Imgur::forgetAccount() {
 	}
 
 	// Successfully forgot about account
-	return true;
+	return NOERROR;
 
 }
 
 // Connect to saved account and return success
-bool ShareOnline::Imgur::connectAccount() {
+int ShareOnline::Imgur::authAccount() {
 
 	// If data is stored
 	if(QFile(imgurLocalConfigFilename).exists()) {
@@ -220,10 +223,9 @@ bool ShareOnline::Imgur::connectAccount() {
 		// Initiate and open config file
 		QFile file(imgurLocalConfigFilename);
 		if(!file.open(QIODevice::ReadOnly)) {
-			QString ret = "ERROR: Unable to read saved access_token... Requesting new one!";
-			emit errorOccured(ret);
-			forgetAccount();
-			return false;
+			if(debug)
+				std::cout << "ERROR: Unable to read saved access_token... Requesting new one!" << std::endl;
+			return FILE_OPEN_ERROR;
 		}
 
 		// Read contents of file
@@ -233,10 +235,9 @@ bool ShareOnline::Imgur::connectAccount() {
 
 		// Check for general file format
 		if(!cont.contains("\n")) {
-			QString ret = "ERROR: Can't read file with access_token, invalid file format... Maybe the cryptkey has changed?";
-			emit errorOccured(ret);
-			emit finished();
-			return false;
+			if(debug)
+				std::cout << "ERROR: Can't read file with access_token, invalid file format... Maybe the cryptkey has changed?" << std::endl;
+			return DECRYPTION_ERROR;
 		}
 
 		// Obtain user config
@@ -247,37 +248,37 @@ bool ShareOnline::Imgur::connectAccount() {
 		file.close();
 
 		// Yay!! Success!!
-		return true;
+		return NOERROR;
 	}
 
 	// No stored config data found
-	return false;
+	return FILENAME_ERROR;
 
 }
 
 // Upload a file to a connected account
-void ShareOnline::Imgur::upload(QString filename) {
+int ShareOnline::Imgur::upload(QString filename) {
 
 	// Ensure an access token is set
 	if(access_token == "") {
-		QString ret = "ERROR! Unable to upload image, no access_token set... Did you connect to an account?";
-		emit errorOccured(ret);
-		return;
+		if(debug)
+			std::cout << "ERROR! Unable to upload image, no access_token set... Did you connect to an account?" << std::endl;
+		return ACCESS_TOKEN_ERROR;
 	}
 
 	// Ensure that filename is not empty and that the file exists
 	if(filename.trimmed() == "" || !QFileInfo(filename).exists()) {
-		QString ret = QString("ERROR! Filename '%1' for uploading to imgur.com is invalid").arg(filename);
-		emit errorOccured(ret);
-		return;
+		if(debug)
+			std::cout << QString("ERROR! Filename '%1' for uploading to imgur.com is invalid").arg(filename).toStdString() << std::endl;
+		return FILENAME_ERROR;
 	}
 
 	// Initiate file and open for reading
 	QFile file(filename);
 	if(!file.open(QIODevice::ReadOnly)) {
-		QString ret = QString("ERROR! Can't open file '%1' for reading to upload to imgur.com").arg(filename);
-		emit errorOccured(ret);
-		return;
+		if(debug)
+			std::cout << QString("ERROR! Can't open file '%1' for reading to upload to imgur.com").arg(filename).toStdString() << std::endl;
+		return FILE_OPEN_ERROR;
 	}
 
 	// Read binary data of file to bytearray
@@ -300,24 +301,25 @@ void ShareOnline::Imgur::upload(QString filename) {
 	connect(this, &ShareOnline::Imgur::abortAllRequests, reply, &QNetworkReply::abort);
 
 	// Phew, no error occured!
+	return NOERROR;
 
 }
 
-void ShareOnline::Imgur::anonymousUpload(QString filename) {
+int ShareOnline::Imgur::anonymousUpload(QString filename) {
 
 	// Ensure that filename is not empty and that the file exists
 	if(filename.trimmed() == "" || !QFileInfo(filename).exists()) {
-		QString ret = QString("ERROR! Filename '%1' for uploading to imgur.com is invalid").arg(filename);
-		emit errorOccured(ret);
-		return;
+		if(debug)
+			std::cout << QString("ERROR! Filename '%1' for uploading to imgur.com is invalid").arg(filename).toStdString() << std::endl;
+		return FILENAME_ERROR;
 	}
 
 	// Initiate file and open for reading
 	QFile file(filename);
 	if(!file.open(QIODevice::ReadOnly)) {
-		QString ret = QString("ERROR! Can't open file '%1' for reading to upload to imgur.com").arg(filename);
-		emit errorOccured(ret);
-		return;
+		if(debug)
+			std::cout << QString("ERROR! Can't open file '%1' for reading to upload to imgur.com").arg(filename).toStdString() << std::endl;
+		return FILE_OPEN_ERROR;
 	}
 
 	// Read binary data of file to bytearray
@@ -336,10 +338,46 @@ void ShareOnline::Imgur::anonymousUpload(QString filename) {
 	connect(this, &ShareOnline::Imgur::abortAllRequests, reply, &QNetworkReply::abort);
 
 	// Phew, no error occured!
+	return NOERROR;
 
 }
 
-void ShareOnline::Imgur::deleteImage(QString hash) {
+// Delete an image, identified by delete_hash
+int ShareOnline::Imgur::deleteImage(QString hash) {
+
+	// Set up the network request
+	QNetworkRequest request(QUrl(QString("https://api.imgur.com/3/image/%1").arg(hash)));
+	request.setRawHeader("Authorization", QByteArray("Bearer ") + access_token.toLatin1());
+
+	// Send the deletion request
+	QNetworkReply *reply = networkManager->deleteResource(request);
+
+	// Wait for it to finish
+	QEventLoop loop;
+	QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+	loop.exec();
+
+	// Get return value
+	QString ret = reply->readAll();
+
+	// Success!
+	if(ret.contains("\"success\":true"))
+		return NOERROR;
+
+	// Error...
+	if(ret.contains("\"success\":false")) {
+		if(ret.contains("\"error\":\"")) {
+			if(debug) {
+				QString err = ret.split("\"error\":\"").at(1).split("\"").at(0);
+				std::cout << "Deletion error: " << err.toStdString() << std::endl;
+			}
+			return DELETION_ERROR;
+		} else
+			return OTHER_ERROR;
+	}
+
+	// Not sure what happened
+	return OTHER_ERROR;
 
 }
 
@@ -368,8 +406,9 @@ void ShareOnline::Imgur::uploadError(QNetworkReply::NetworkError err) {
 		return;
 
 	// Compose, output, and emit error message
-	QString ret = QString("ERROR! An error occured while uploading image: %1").arg(err);
-	emit errorOccured(ret);
+	if(debug)
+		std::cout << QString("ERROR! An error occured while uploading image: %1").arg(err).toStdString() << std::endl;
+	emit imgurUploadError(err);
 
 }
 
@@ -382,6 +421,7 @@ void ShareOnline::Imgur::uploadFinished() {
 	// The reply is not open when operation was aborted
 	if(!reply->isOpen()) {
 		emit imgurImageUrl("");
+		emit finished();
 		return;
 	}
 
@@ -392,17 +432,20 @@ void ShareOnline::Imgur::uploadFinished() {
 	reply->deleteLater();
 
 	// If there has been an error...
-	if(resp.contains("success=\\\"0\\\"")) {
-		QString errorMsg = resp.split("<error>").at(1).split("</error>").at(0);
-		QString ret = QString("ERROR! An error occured. Error message: %1").arg(errorMsg);
-		emit errorOccured(ret);
+	if(resp.contains("success=\"0\"")) {
+		if(debug) {
+			QString errorMsg = resp.split("<error>").at(1).split("</error>").at(0);
+			std::cout << QString("ERROR! An error occured. Error message: %1").arg(errorMsg).toStdString() << std::endl;
+		}
+		emit finished();
 		return;
 	}
 
 	// If data doesn't contain a valid link, something went wrong
 	if(!resp.contains("<link>") || !resp.contains("<deletehash>")) {
-		QString ret = QString("ERROR! Invalid return data received: %1").arg(resp);
-		emit errorOccured(ret);
+		if(debug)
+			std::cout << QString("ERROR! Invalid return data received: %1").arg(resp).toStdString() << std::endl;
+		emit finished();
 		return;
 	}
 
