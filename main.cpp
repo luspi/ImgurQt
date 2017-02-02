@@ -1,6 +1,6 @@
 #include <QCoreApplication>
 #include <iostream>
-#include "imgur.h"
+#include "src/imgur.h"
 
 void uploadProgress(double perc);
 void imageUrl(QString url);
