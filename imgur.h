@@ -1,15 +1,31 @@
+/*
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along
+ * with this program; if not, write to the Free Software Foundation, Inc.,
+ * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ */
+
 #ifndef GETANDDOSTUFFIMGUR_H
 #define GETANDDOSTUFFIMGUR_H
 
 #include <QObject>
 #include <QFileInfo>
 #include <QDir>
-#include <sstream>
 #include <QNetworkReply>
-#include <iostream>
 #include <thread>
 #include <QEventLoop>
 #include <QTimer>
+
+#include "config.h"
 #include "simplecrypt.h"
 
 namespace ShareOnline {
@@ -21,9 +37,10 @@ class Imgur : public QObject {
 public:
 	explicit Imgur(QString localConfigFile, QObject *parent = 0);
 
-	// two public upload function
+	// three public upload function
 	void upload(QString filename);
 	void anonymousUpload(QString filename);
+	void deleteImage(QString hash);
 
 	// Connect to an account (true and connect if saved credentials available, false and nothing happened when none saved)
 	bool connectAccount();
@@ -33,7 +50,7 @@ public:
 	QString authorizeUrlForPin();
 
 	// The following function takes a pin and exchanges it for an access_token and refresh_token
-	bool authorizeHandlePin(QByteArray pin = "");
+	bool authorizeHandlePin(QByteArray pin);
 
 	// Abort all network operations
 	void abort();
@@ -51,7 +68,7 @@ private:
 	QString imgurClientSecret;
 
 	// Request the client id/secret from user
-	bool requestClientIdSecretFromServer();
+	void obtainClientIdSecret();
 
 	// Location where to store local file containing access_/refresh_token
 	QString imgurLocalConfigFilename;
@@ -61,7 +78,7 @@ private:
 
 private slots:
 	// functions to connect to an account. the *_request function sets the whole thing in motion
-	bool saveAccessRefreshToken(QString filename = "");
+	bool saveAccessRefreshToken(QString filename);
 
 	// receive feedback from the upload/connecting handler
 	void uploadProgress(qint64 bytesSent, qint64 bytesTotal);

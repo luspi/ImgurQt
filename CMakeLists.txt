@@ -9,8 +9,8 @@ PROJECT(imgurqt)
 ####  GET list of files  ####
 #############################
 
-SET(imgurqt_SOURCES imgur.cpp main.cpp simplecrypt.cpp)
-SET(imgurqt_HEADERS imgur.h simplecrypt.h)
+SET(imgurqt_SOURCES imgur.cpp main.cpp simplecrypt.cpp config.h)
+SET(imgurqt_HEADERS imgur.h simplecrypt.h config.h)
 
 
 ################################################
@@ -33,7 +33,7 @@ FIND_PACKAGE(Qt5 COMPONENTS Network Core REQUIRED)
 ##################################################################
 
 IF(NOT DEFINED CRYPTKEY)
-        STRING(RANDOM LENGTH 5 ALPHABET "0123456789" tmp_CRYPTKEY)
+        STRING(RANDOM LENGTH 8 ALPHABET "0123456789" tmp_CRYPTKEY)
 	SET(CRYPTKEY ${tmp_CRYPTKEY} CACHE STRING "Seed for SimpleCrypt" FORCE)
 ENDIF()
 ADD_DEFINITIONS(-DSIMPLECRYPTKEY="${CRYPTKEY}")
