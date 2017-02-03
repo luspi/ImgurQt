@@ -18,6 +18,25 @@
  using the --delete flag to delete an image.
 
 
+ DEPENDENCIES
+--------------
+ ImgurQt does not have many dependencies. It should be sufficient to have
+ qt5-base (name might vary depending on your distribution). For compilation,
+ cmake is required.
+
+
+ BUILD
+-------
+ ImgurQt is built by simply running:
+
+ 1) cd build
+ 2) cmake ..
+ 3) make
+
+ This will create an executable in the build dirctory called 'imgurqt'.
+ ImgurQt does currently not provide a way to install it to system directories.
+
+
  IN YOUR OWN APPLICATION
 -------------------------
  All the functionality of authenticating/uploading/deleting images from
@@ -38,25 +57,14 @@
  implement this functionality.
 
  NOTE:
- For the encryption, there needs to be an integer (the encryption key)
- created. ImgurQt does this by creating a random integer when running
+ The authentication data is not stored in plaintext, but using some simple
+ encryption. For thi encryption, there needs to be an integer (the encryption
+ key) created. ImgurQt does this by creating a random integer when running
  cmake the very first time (stored in the cmake cache for subsequent calls)
  which gets passed on as value of the macro SIMPLECRYPTKEY. If this macro
  is not provided (i.e., it will result in the integer value 0 for the key),
  there is a random pre-defined integer near the top of imgur.cpp that is
- being used. Feel free to adapt this behaviour or adjust t to your liking.
-
-
- BUILD
--------
- ImgurQt is built by simply running:
-
- 1) cd build
- 2) cmake ..
- 3) make
-
- This will create an executable in the build dirctory called 'imgurqt'.
- ImgurQt does currently not provide a way to install it to system directories.
+ being used. Feel free to adapt this behaviour or adjust it to your liking.
 
 
  FINAL REMARKS
