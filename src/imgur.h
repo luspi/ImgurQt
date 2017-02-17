@@ -32,82 +32,84 @@
 namespace ShareOnline {
 
 enum { NOERROR = 0,
-	   FILENAME_ERROR = 1,
-	   FILE_OPEN_ERROR = 2,
-	   FILE_REMOVE_ERROR = 3,
-	   DECRYPTION_ERROR = 4,
-	   NETWORK_TIMEOUT = 5,
-	   NETWORK_REPLY_ERROR = 6,
-	   ACCESS_TOKEN_ERROR = 7,
-	   CLIENT_ID_SECRET_ERROR = 8,
-	   DELETION_ERROR = 9,
-	   OTHER_ERROR = 10};
+       FILENAME_ERROR = 1,
+       FILE_OPEN_ERROR = 2,
+       FILE_REMOVE_ERROR = 3,
+       DECRYPTION_ERROR = 4,
+       NETWORK_TIMEOUT = 5,
+       NETWORK_REPLY_ERROR = 6,
+       ACCESS_TOKEN_ERROR = 7,
+       CLIENT_ID_SECRET_ERROR = 8,
+       DELETION_ERROR = 9,
+       OTHER_ERROR = 10};
 
 class Imgur : public QObject {
 
-	Q_OBJECT
+    Q_OBJECT
 
 public:
-	explicit Imgur(QString localConfigFile, bool debug = false, QObject *parent = 0);
+    explicit Imgur(QString localConfigFile, bool debug = false, QObject *parent = 0);
 
-	// three public upload function
-	int upload(QString filename);
-	int anonymousUpload(QString filename);
-	int deleteImage(QString hash);
+    // three public upload function
+    int upload(QString filename);
+    int anonymousUpload(QString filename);
+    int deleteImage(QString hash);
 
-	// Authenticate with an account or forget existing authentication
-	int authAccount();
-	int forgetAccount();
+    // Authenticate with an account or forget existing authentication
+    int authAccount();
+    int forgetAccount();
+    QString getAccountUsername() { return account_name; }
 
-	// The following function return the URL for obtaining a pin code
-	QString authorizeUrlForPin();
+    // The following function return the URL for obtaining a pin code
+    QString authorizeUrlForPin();
 
-	// The following function takes a pin and exchanges it for an access_token and refresh_token
-	int authorizeHandlePin(QByteArray pin);
+    // The following function takes a pin and exchanges it for an access_token and refresh_token
+    int authorizeHandlePin(QByteArray pin);
 
-	// Abort all network operations
-	void abort();
+    // Abort all network operations
+    void abort();
 
 private:
-	// NetworkManager handling requests
-	QNetworkAccessManager *networkManager;
+    // NetworkManager handling requests
+    QNetworkAccessManager *networkManager;
 
-	// Store the access stuff
-	QString access_token;
-	QString refresh_token;
+    // Store the access stuff
+    QString access_token;
+    QString refresh_token;
+    QString account_name;
 
-	// This data is read in from the server, not stored locally!
-	QString imgurClientID;
-	QString imgurClientSecret;
+    // This data is read in from the server, not stored locally!
+    QString imgurClientID;
+    QString imgurClientSecret;
 
-	// Request the client id/secret from user
-	int obtainClientIdSecret();
+    // Request the client id/secret from user
+    int obtainClientIdSecret();
 
-	// Location where to store local file containing access_/refresh_token
-	QString imgurLocalConfigFilename;
+    // Location where to store local file containing access_/refresh_token
+    QString imgurLocalConfigFilename;
 
-	// An encryption handler
-	SimpleCrypt crypt;
+    // An encryption handler
+    SimpleCrypt crypt;
 
-	bool debug;
+    bool debug;
 
 private slots:
-	// functions to connect to an account. the *_request function sets the whole thing in motion
-	int saveAccessRefreshToken(QString filename);
+    // functions to connect to an account. the *_request function sets the whole thing in motion
+    int saveAccessRefreshTokenUserName(QString filename);
 
-	// receive feedback from the upload/connecting handler
-	void uploadProgress(qint64 bytesSent, qint64 bytesTotal);
-	void uploadError(QNetworkReply::NetworkError err);
-	void uploadFinished();
+    // receive feedback from the upload/connecting handler
+    void uploadProgress(qint64 bytesSent, qint64 bytesTotal);
+    void uploadError(QNetworkReply::NetworkError err);
+    void uploadFinished();
 
 signals:
-	// signal percentage of upload completed
-	void imgurUploadProgress(double perc);
-	void imgurImageUrl(QString url);
-	void imgurDeleteHash(QString url);
-	void imgurUploadError(QNetworkReply::NetworkError err);
-	void abortAllRequests();
-	void finished();
+    // signal percentage of upload completed
+    void imgurUploadProgress(double perc);
+    void imgurImageUrl(QString url);
+    void imgurDeleteHash(QString url);
+    void imgurUploadError(QNetworkReply::NetworkError err);
+    void abortAllRequests();
+    void finished();
 
 };
 
