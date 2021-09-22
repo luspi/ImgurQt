@@ -59,6 +59,7 @@ public:
     int authAccount();
     int forgetAccount();
     QString getAccountUsername() { return account_name; }
+    bool isAuthenticated() { return account_name!=""; }
 
     // The following function return the URL for obtaining a pin code
     QString authorizeUrlForPin();

@@ -26,19 +26,6 @@ SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11 -O3 -Wall")
 
 FIND_PACKAGE(Qt5 COMPONENTS Network Core REQUIRED)
 
-
-##################################################################
-#### GENERATE RANDOM CRYPT KEY FOR SIMPLE ENCRYPTION          ####
-#### THIS IS ONLY SET THE FIRST CMAKE RUN AND KEPT AFTERWARDS ####
-##################################################################
-
-IF(NOT DEFINED CRYPTKEY)
-        STRING(RANDOM LENGTH 8 ALPHABET "0123456789" tmp_CRYPTKEY)
-	SET(CRYPTKEY ${tmp_CRYPTKEY} CACHE STRING "Seed for SimpleCrypt" FORCE)
-ENDIF()
-ADD_DEFINITIONS(-DSIMPLECRYPTKEY="${CRYPTKEY}")
-
-
 ######################
 #### FINISHING UP ####
 ######################

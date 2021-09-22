@@ -1,5 +1,5 @@
- ImgurQt v1.0 - Copyright (C) 2017, Lukas Spies (Lukas@photoqt.org),
- License: GPLv2 (or later) -- Website: http://photoqt.org/imgurqt
+ ImgurQt - Copyright (C) 2017-2021, Lukas Spies (Lukas@photoqt.org),
+ License: GPLv2 (or later) -- Website: https://gitlab.com/luspi/imgurqt
 --------------------------------------------------------------------
 
  ImgurQt implements imgur.com's APIv3 for uploading and deleting
@@ -58,13 +58,8 @@
 
  NOTE:
  The authentication data is not stored in plaintext, but using some simple
- encryption. For thi encryption, there needs to be an integer (the encryption
- key) created. ImgurQt does this by creating a random integer when running
- cmake the very first time (stored in the cmake cache for subsequent calls)
- which gets passed on as value of the macro SIMPLECRYPTKEY. If this macro
- is not provided (i.e., it will result in the integer value 0 for the key),
- there is a random pre-defined integer near the top of imgur.cpp that is
- being used. Feel free to adapt this behaviour or adjust it to your liking.
+ encryption (nothing fancy, and not guaranteed to be safe). The key for
+ this encryption is based on the hostname of the machine.
 
 
  FINAL REMARKS
